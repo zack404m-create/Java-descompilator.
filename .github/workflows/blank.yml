@@ -37,12 +37,23 @@ jobs:
           gradle-version: '8.9'
 
       - name: Compilar APK de depuração
-        run: gradle --no-daemon clean assembleDebug
+        run: |
+          SETTINGS=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERRO: settings.gradle não foi encontrado no repositório."
+            echo "Arquivos encontrados:"
+            find . -maxdepth 3 -not -path './.git/*' | head -n 50
+            exit 1
+          fi
+          DIR=$(dirname "$SETTINGS")
+          echo "Projeto encontrado em: $DIR"
+          cd "$DIR"
+          gradle --no-daemon clean assembleDebug
 
       - name: Salvar APK gerado
         uses: actions/upload-artifact@v4
         with:
           name: ultra-java-descompilador-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           retention-days: 14
